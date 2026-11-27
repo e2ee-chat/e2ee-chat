@@ -1,11 +1,12 @@
 {
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
-    "daisyui": "^5.8.0",
+    "daisyui": "^5.8.3",
     "tailwindcss": "^4.3.5"
   },
   "scripts": {
-    "build:css": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --watch",
-    "update:dev": "npm install tailwindcss@latest @tailwindcss/cli@latest daisyui@latest --save-dev"
+    "dev": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --watch",
+    "build": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css",
+    "update": "npm install tailwindcss@latest @tailwindcss/cli@latest daisyui@latest --save-dev"
   }
 }

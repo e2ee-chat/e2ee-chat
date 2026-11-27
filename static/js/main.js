@@ -48,37 +48,56 @@ document.querySelectorAll('button[data-copy-target]').forEach((button) => {
   });
 });
 
+const togglePassword = document.getElementById('toggle-password');
+if (togglePassword) {
+  const password = document.getElementById('password');
+  const icon = togglePassword.querySelector('.icon');
+  togglePassword.addEventListener('click', () => {
+    if (password.type === 'password') {
+      password.type = 'text';
+      icon.classList.replace('icon-eye-off', 'icon-eye');
+    } else {
+      password.type = 'password';
+      icon.classList.replace('icon-eye', 'icon-eye-off');      
+    }
+  });
+}
+
 const createChatForm = document.getElementById('create-chat-form');
 if (createChatForm) {
-  let submittingForm = false;
-  window.addEventListener('beforeunload', (event) => {
-    if (submittingForm) {
-      return;
-    };
-    event.preventDefault();
-    event.returnValue = '';
-  });
   createChatForm.addEventListener('submit', () => {
-    submittingForm = true;
-    navigator.clipboard.writeText('')
-      .catch((error) => console.error(error));
+    createChatForm.querySelector('.btn-primary').disabled = true;
+    createChatForm.querySelector('.btn-primary .loading').classList.remove('hidden');
+  });
+  const testKDF = document.getElementById('test-kdf');
+  testKDF.addEventListener('click', async () => {
+    testKDF.disabled = true;
+    testKDF.querySelector('.loading').classList.remove('hidden');
+    const data = new FormData(createChatForm);
+    data.append('test_kdf', true);
+    const start = performance.now();
+    await fetch('', {method: 'POST', body: data});
+    const end = performance.now();
+    const durationSeconds = ((end - start) / 1000).toFixed(2);
+    testKDF.querySelector('.loading').classList.add('hidden');
+    testKDF.disabled = false;
+    document.getElementById('kdf-time').textContent = `${durationSeconds} s`;
+  });
+}
+
+const confirmChatForm = document.getElementById('confirm-chat-form');
+if (confirmChatForm) {
+  confirmChatForm.addEventListener('submit', () => {
+    confirmChatForm.querySelector('.btn-primary').disabled = true;
+    confirmChatForm.querySelector('.btn-primary .loading').classList.remove('hidden');
   });
 }
 
 const messageField = document.getElementById('message');
-const operationField = document.getElementById('operation');
 const messages = document.getElementById('messages');
 if (messageField) {
+  var operation;
   window.scrollTo(0, document.body.scrollHeight);
-  document.querySelectorAll('.created-at').forEach((element) => {
-    const date = new Date(element.textContent.trim());
-    const formattedTime = date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    element.textContent = formattedTime;
-    element.setAttribute('data-tip', date.toLocaleString());
-  });
   messageField.addEventListener('input', () => {
     messageField.style.height = 'auto';
     messageField.style.height = `${messageField.scrollHeight}px`;
@@ -91,32 +110,97 @@ if (messageField) {
     if (message) {
       const parts = message.split('|');
       if (parts.length === 2 && parts[0].length === 16 && !/\s/.test(message)) {
-        operationField.value = 'Decrypt';
+        operation = 'Decrypt';
       } else {
-        operationField.value = 'Encrypt';
+        operation = 'Encrypt';
       }
     } else {
-      operationField.value = '-';
+      operation = '';
     }
   });
 }
 
-const encryptDecryptForm = document.getElementById('encrypt-decrypt-form');
-const messageForFormField = document.getElementById('message-for-form');
-if (encryptDecryptForm) {
-  encryptDecryptForm.addEventListener('submit', () => {
+function displayMessage(data) {
+  const div = document.createElement('div');
+  div.className = 'chat';
+  const chatBubble = document.createElement('div');
+  chatBubble.className = 'chat-bubble';
+  const chatFooter = document.createElement('div');
+  chatFooter.className = 'chat-footer text-base-content/50 hover:text-base-content/80 tooltip';
+  if (data['is_my_message']) {
+    div.classList.add('chat-end');
+    chatBubble.classList.add('bg-primary/18');
+    chatFooter.classList.add('tooltip-left');
+  } else {
+    div.classList.add('chat-start');
+    chatBubble.classList.add('bg-base-200');
+    chatFooter.classList.add('tooltip-right');
+  }
+  chatBubble.textContent = data['text'];
+  div.appendChild(chatBubble);
+  const date = new Date(data['created_at']);
+  const formattedTime = date.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  chatFooter.textContent = formattedTime;
+  chatFooter.setAttribute('data-tip', date.toLocaleString());
+  div.appendChild(chatFooter);
+  messages.append(div);
+}
+
+const unlockChatForm = document.getElementById('unlock-chat-form');
+if (unlockChatForm) {
+  var vaultKey;
+  unlockChatForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    unlockChatForm.querySelector('.btn-primary').disabled = true;
+    unlockChatForm.querySelector('.loading').classList.remove('hidden');
+    try {
+      const data = new FormData(unlockChatForm);
+      const res = await fetch(`${location.pathname}/unlock_chat`, {method: 'POST', body: data});
+      const context = await res.json();
+      vaultKey = context['vault_key'];
+      document.getElementById('contact_name_display').textContent = context['contact_name'];
+      document.getElementById('contact_name').value = context['contact_name'];
+      document.getElementById('v_hash').value = context['v_hash'];
+      document.getElementById('unlock_chat_modal').close();
+      messageField.disabled = false;
+      document.getElementById('new-message').disabled = false;
+      unlockChatForm.querySelector('.loading').classList.add('hidden');
+      const res2 = await fetch(`${location.pathname}/decrypt_messages`, {
+        method: 'POST',
+        body: new URLSearchParams({ vault_key: vaultKey })
+      });
+      const result = await res2.json();
+      const msgList = result['messages'];
+      if (msgList.length > 0) {
+        for (const msg of msgList) {
+          displayMessage(msg);
+        }
+      } else {
+        document.getElementById('verify_modal').setAttribute('open', '');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  });
+}
+
+const newMessage = document.getElementById('new-message');
+if (newMessage) {
+  newMessage.addEventListener('click', async () => {
     const message = messageField.value.trim();
-    if (message) {
-      messageForFormField.value = message;
+    const data = new URLSearchParams({vault_key: vaultKey, message: message, operation: operation});
+    const res = await fetch(`${location.pathname}/new_message`, {method: 'POST', body: data});
+    const result = await res.json();
+    const msgData = result['msg_data'];
+    displayMessage(msgData);
+    if (result['encrypted']) {
+      document.getElementById('encrypted_modal').setAttribute('open', '');
+      document.getElementById('encrypted').value = result['encrypted'];
     }
-    navigator.clipboard.writeText('')
-      .catch((error) => console.error(error));
+    messageField.value = '';
+    messageField.style.height = 'auto';
   });
 }
-
-document.querySelectorAll('form[data-clear-clipboard]').forEach((form) => {
-  form.addEventListener('submit', () => {
-    navigator.clipboard.writeText('')
-      .catch((error) => console.error(error));
-  });
-});

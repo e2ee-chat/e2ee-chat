@@ -5,20 +5,20 @@
     <div class="flex items-center gap-1.5 font-semibold">
       <a href="{{ url_for('home') }}" class="btn btn-ghost btn-circle">
         <span class="icon icon-arrow-left"></span>
-      </a>{{ name }}
+      </a>{{ chat_id }}
     </div>
     <div class="dropdown dropdown-end">
       <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
         <span class="icon icon-ellipsis-vertical"></span>
       </div>
       <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box
-        border border-base-300 z-20 w-52 mt-1.5 shadow-md"
+        border border-base-200 z-20 w-52 mt-1.5 shadow-md"
       >
         <li><button onclick="delete_chat_modal.showModal()">Delete chat</button></li>
       </ul>
     </div>
   </div>
-  <form method="post" class="border border-base-300/50 p-5 rounded-box" data-clear-clipboard>
+  <form method="post" id="confirm-chat-form" class="border border-base-200 p-5 rounded-box">
     <p class="text-sm text-base-content/60">
       Send your public key to the other party.
       Paste the public key received from the other party.
@@ -37,18 +37,34 @@
     <textarea name="peer_public_key" id="peer_public_key" class="textarea break-all resize-none"
       autocomplete="off" required
     ></textarea>
-    <button type="submit" class="btn btn-primary mt-5">Set peer public key</button>
+    <div>
+      <label for="password" class="form-label mt-4">Password</label>
+    </div>
+    <div class="relative">
+      <input type="password" id="password" name="password" class="input pr-10" required
+        spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
+      >
+      <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost absolute right-1 bottom-1"
+        title="Toggle password"
+      >
+        <span class="icon icon-eye-off icon-sm icon-muted icon-hover"></span>
+      </button>
+    </div>
+    <button type="submit" class="btn btn-primary mt-5">
+      <span class="loading loading-spinner loading-sm hidden"></span>
+      Confirm chat
+    </button>
   </form>
 </div>
 <dialog id="delete_chat_modal" class="modal">
   <div class="modal-box">
     <h3 class="text-lg font-semibold mb-5">Delete chat</h3>
-    <p>Are you sure you want to delete chat {{ name }}?</p>
+    <p>Are you sure you want to delete chat {{ chat_id }}?</p>
     <div class="modal-action justify-between mt-8">
       <form method="dialog">
         <button class="btn">Cancel</button>
       </form>
-      <form action="{{ url_for('delete_chat', name=name) }}" method="post">
+      <form action="{{ url_for('delete_chat', chat_id=chat_id) }}" method="post">
         <button class="btn btn-error">Delete chat</button>
       </form>
     </div>

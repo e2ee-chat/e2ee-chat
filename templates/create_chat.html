@@ -1,41 +1,60 @@
 {% extends 'base.html' %}
 {% block main %}
-<div class="max-w-lg mx-auto px-2 mt-2 mb-8">
+<div class="max-w-lg mx-auto px-2 mt-2 mb-10">
   <div class="flex items-center gap-1.5 font-semibold mb-5">
     <a href="{{ url_for('home') }}" class="btn btn-ghost btn-circle">
       <span class="icon icon-arrow-left"></span>
     </a>Create chat
   </div>
   <form method="post" id="create-chat-form" class="border border-base-300/50 p-5 rounded-box">
-    <p class="text-sm text-base-content/60">
-      Save the chat name and private key in your password manager.
-      The private key is available only on this page.
-    </p>
     <div>
-      <label for="name" class="form-label mt-4">Chat name</label>
+      <label for="chat_id" class="form-label">Chat ID</label>
     </div>
-    <input type="text" id="name" name="name" value="{{ name }}" class="input" readonly autocomplete="off">
-    <button type="button" data-copy-target="name" class="btn mt-1.5">
+    <input type="text" id="chat_id" name="chat_id" value="{{ chat_id }}" class="input" readonly autocomplete="off">
+    <button type="button" data-copy-target="chat_id" class="btn mt-1.5">
       <span class="icon icon-copy icon-muted icon-sm"></span>
-      <span>Copy chat name</span>
+      <span>Copy chat ID</span>
     </button>
     <div>
-      <label for="private_key" class="form-label mt-4">Private key</label>
+      <label for="contact_name" class="form-label mt-4">Contact name</label>
     </div>
-    <input type="password" id="private_key" value="{{ private_key }}" class="input" readonly
-      spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
-    >
-    <button type="button" data-copy-target="private_key" class="btn mt-1.5">
-      <span class="icon icon-copy icon-muted icon-sm"></span>
-      <span>Copy private key</span>
-    </button>
+    <input type="text" id="contact_name" name="contact_name" class="input" autocomplete="off" required>
     <div>
-      <label for="public_key" class="form-label mt-4">Public key</label>
+      <label for="iterations" class="form-label mt-4">Iterations</label>
     </div>
-    <textarea name="public_key" id="public_key" class="textarea break-all resize-none"
-      readonly
-    >{{ public_key }}</textarea>
-    <button type="submit" class="btn btn-primary mt-5">Create chat</button>
+    <input type="number" id="iterations" name="iterations" class="input" min="10" max="200" value="50">
+    <div>
+      <label for="lanes" class="form-label mt-4">Lanes</label>
+    </div>
+    <input type="number" id="lanes" name="lanes" class="input" min="8" max="20" value="8">
+    <div>
+      <label for="memory_cost_mib" class="form-label mt-4">Memory cost (MiB)</label>
+    </div>
+    <input type="number" id="memory_cost_mib" name="memory_cost_mib" class="input" min="64" max="300" value="64">
+    <div class="flex items-center gap-3 mt-4">
+      <button type="button" id="test-kdf" class="btn">
+        <span class="loading loading-spinner loading-sm hidden"></span>
+        Test KDF
+      </button>
+      <div id="kdf-time" class="text-sm text-base-content/50 font-mono"></div>
+    </div>
+    <div>
+      <label for="password" class="form-label mt-4">Password</label>
+    </div>
+    <div class="relative">
+      <input type="password" id="password" name="password" class="input pr-10" required
+        spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
+      >
+      <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost absolute right-1 bottom-1"
+        title="Toggle password"
+      >
+        <span class="icon icon-eye-off icon-sm icon-muted icon-hover"></span>
+      </button>
+    </div>
+    <button type="submit" class="btn btn-primary mt-5">
+      <span class="loading loading-spinner loading-sm hidden"></span>
+      Create chat
+    </button>
   </form>
 </div>
 {% endblock %}

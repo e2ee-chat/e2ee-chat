@@ -7,10 +7,10 @@
         <a href="{{ url_for('home') }}" class="btn btn-ghost btn-circle">
           <span class="icon icon-arrow-left"></span>
         </a>
-        <a href="{{ url_for('chat', name=name) }}" class="link link-hover">{{ name }}</a>
+        <div class="flex gap-2"><span id="contact_name_display"></span>{{ chat_id }}</div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button class="btn" onclick="encrypt_decrypt_modal.showModal()">Encrypt / Decrypt</button>
+        <button class="btn" onclick="unlock_chat_modal.showModal()">Unlock chat</button>
         <div class="dropdown dropdown-end">
           <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
             <span class="icon icon-ellipsis-vertical"></span>
@@ -18,87 +18,96 @@
           <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box
             border border-base-300 z-20 w-52 mt-1.5 shadow-md"
           >
-            <li><a href="{{ url_for('chat_file', name=name) }}" target="_blank">Chat file</a></li>
+            <li><a href="{{ url_for('chat_file', chat_id=chat_id) }}" target="_blank">Chat file</a></li>
             <li><button onclick="verify_modal.showModal()">Verify public keys</button></li>
+            <li><button onclick="contact_name_modal.showModal()">Change contact name</button></li>
             <li><button onclick="delete_chat_modal.showModal()">Delete chat</button></li>
           </ul>
         </div>
       </div>
     </div>
   </div>
-  <div id="messages" class="px-2.5 pt-2 pb-16">
-    {% for msg in messages %}
-    <div class="chat {% if msg.is_my_message %}chat-end{% else %}chat-start{% endif %}
-      {% if not msg.decrypted %} break-all{% endif %}"
-    >
-      <div class="chat-bubble {% if msg.is_my_message %}bg-primary/18 {% else %}bg-base-200{% endif %}">
-        {{ msg.text }}
-      </div>
-      <div class="chat-footer text-base-content/50 hover:text-base-content/80">
-        <div class="created-at tooltip {% if msg.is_my_message %}tooltip-left{% else %}tooltip-right{% endif %}">
-          {{ msg.created_at }}
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-  <div class="fixed bottom-0 w-214.5 max-w-full bg-base-100 border-t border-base-300/50 z-10">
+  <div id="messages" class="px-2.5 pt-2 pb-16"></div>
+  <div class="fixed flex items-end bottom-0 w-214.5 max-w-full bg-base-100 border-t border-base-300/50 z-10">
     <textarea id="message" class="textarea py-3.5 px-4 text-base min-h-13 max-h-52 border-none
-      outline-none rounded-none shadow-none resize-none" placeholder="Write a message..." rows="1"
-      spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
+      outline-none rounded-none shadow-none resize-none disabled:bg-transparent" placeholder="Write a message..."
+      rows="1" spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" disabled
     ></textarea>
+    <button id="new-message" class="btn btn-primary btn-circle btn-ghost m-1.5">
+      <span class="icon icon-send"></span>
+    </button>
   </div>
 </div>
-<dialog id="encrypt_decrypt_modal" class="modal"{% if encrypted %} open{% endif %}>
+<dialog id="unlock_chat_modal" class="modal" open>
   <div class="modal-box">
     <form method="dialog">
       <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
         <span class="icon icon-x"></span>
       </button>
     </form>
-    <h3 class="text-lg font-semibold mb-5">Encrypt / Decrypt</h3>
-    <form method="post" id="encrypt-decrypt-form">
+    <h3 class="text-lg font-semibold mb-5">Unlock chat</h3>
+    <form method="post" id="unlock-chat-form">
       <div>
-        <label for="operation" class="form-label">Operation for new message</label>
+        <label for="password" class="form-label mt-4">Password</label>
       </div>
-      <input type="text" id="operation" name="operation" value="-" class="input" readonly>
-      <div>
-        <label for="percent" class="form-label mt-4">Percentage of decrypted messages</label>
+      <div class="relative">
+        <input type="password" id="password" name="password" class="input pr-10" required
+          spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" autofocus
+        >
+        <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost absolute right-1 bottom-1"
+          title="Toggle password"
+        >
+          <span class="icon icon-eye-off icon-sm icon-muted icon-hover"></span>
+        </button>
       </div>
-      <select name="percent" id="percent" class="select">
-        <option value="100"{% if percent == 100 %} selected{% endif %}>100%</option>
-        <option value="75"{% if percent == 75 %} selected{% endif %}>75%</option>
-        <option value="50"{% if percent == 50 %} selected{% endif %}>50%</option>
-        <option value="25"{% if percent == 25 %} selected{% endif %}>25%</option>
-      </select>
-      <div>
-        <label for="private_key" class="form-label mt-4">Private key</label>
-      </div>
-      <input type="password" id="private_key" name="private_key" class="input" required
-        spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" autofocus
-      >
-      <input type="hidden" id="message-for-form" name="message">
-      <button type="submit" class="btn btn-primary mt-5">Submit</button>
+      <button type="submit" class="btn btn-primary mt-5">
+        <span class="loading loading-spinner loading-sm hidden"></span>
+        Unlock chat
+      </button>
     </form>
-    {% if encrypted %}
+  </div>
+  <form method="dialog" class="modal-backdrop"><button></button></form>
+</dialog>
+<dialog id="encrypted_modal" class="modal">
+  <div class="modal-box">
+    <form method="dialog">
+      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+        <span class="icon icon-x"></span>
+      </button>
+    </form>
+    <h3 class="text-lg font-semibold mb-5">Encrypted message</h3>
     <div>
-      <label for="encrypted" class="form-label mt-4">Encrypted message</label>
+      <label for="encrypted" class="form-label">Encrypted message</label>
     </div>
-    <textarea id="encrypted" class="textarea break-all" readonly>{{ encrypted }}</textarea>
+    <textarea id="encrypted" class="textarea break-all" readonly></textarea>
     <button data-copy-target="encrypted" class="btn mt-1.5">
       <span class="icon icon-copy icon-muted icon-sm"></span>
       <span>Copy encrypted message</span>
     </button>
-    {% elif decrypted %}
-    <div>
-      <label for="decrypted" class="form-label mt-4">Decrypted message</label>
-    </div>
-    <textarea id="decrypted" class="textarea" readonly>{{ decrypted }}</textarea>
-    {% endif %}
   </div>
   <form method="dialog" class="modal-backdrop"><button></button></form>
 </dialog>
-<dialog id="verify_modal" class="modal"{% if not messages %} open{% endif %}>
+<dialog id="contact_name_modal" class="modal">
+  <div class="modal-box">
+    <form method="dialog">
+      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+        <span class="icon icon-x"></span>
+      </button>
+    </form>
+    <h3 class="text-lg font-semibold mb-5">Contact name</h3>
+    <form>
+      <div>
+        <label for="contact_name" class="form-label">Contact name</label>
+      </div>
+      <input type="text" id="contact_name" name="contact_name" class="input" autocomplete="off">
+      <button type="submit" class="btn btn-primary mt-5" disabled>
+        Save
+      </button>
+    </form>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button></button></form>
+</dialog>
+<dialog id="verify_modal" class="modal">
   <div class="modal-box">
     <form method="dialog">
       <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
@@ -111,10 +120,10 @@
       communication channel to verify that they match and that the keys have not been tampered with.
     </p>
     <div>
-      <label for="hash" class="form-label mt-4">Verification hash</label>
+      <label for="v_hash" class="form-label mt-4">Verification hash</label>
     </div>
-    <input type="text" id="hash" value="{{ hash }}" class="input" readonly>
-    <button data-copy-target="hash" class="btn mt-1.5">
+    <input type="text" id="v_hash" class="input" readonly>
+    <button data-copy-target="v_hash" class="btn mt-1.5">
       <span class="icon icon-copy icon-muted icon-sm"></span>
       <span>Copy verification hash</span>
     </button>
@@ -124,16 +133,17 @@
       </form>
     </div>
   </div>
+  <form method="dialog" class="modal-backdrop"><button></button></form>
 </dialog>
 <dialog id="delete_chat_modal" class="modal">
   <div class="modal-box">
     <h3 class="text-lg font-semibold mb-5">Delete chat</h3>
-    <p>Are you sure you want to delete chat {{ name }}?</p>
+    <p>Are you sure you want to delete chat {{ chat_id }}?</p>
     <div class="modal-action justify-between mt-8">
       <form method="dialog">
         <button class="btn">Cancel</button>
       </form>
-      <form action="{{ url_for('delete_chat', name=name) }}" method="post">
+      <form action="{{ url_for('delete_chat', chat_id=chat_id) }}" method="post">
         <button class="btn btn-error">Delete chat</button>
       </form>      
     </div>
