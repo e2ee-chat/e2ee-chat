@@ -5,7 +5,8 @@ A locally hosted web app for end-to-end message encryption.
 ## Cryptographic algorithms
 
 - Key exchange: [X448](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/x448/)
-- Key derivation: [HKDF](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/#hkdf)
+- Key derivation (password): [Argon2id](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/#cryptography.hazmat.primitives.kdf.argon2.Argon2id)
+- Key derivation (shared key): [HKDF](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/#hkdf)
 - Message encryption: [AES-256-GCM](https://cryptography.io/en/latest/hazmat/primitives/aead/#cryptography.hazmat.primitives.ciphers.aead.AESGCM)
 
 ## Install and run

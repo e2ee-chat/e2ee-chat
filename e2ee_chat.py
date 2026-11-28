@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.exceptions import InvalidTag
 from flask import (
     Flask,
+    Response,
     request,
     render_template,
     redirect,
@@ -27,19 +28,27 @@ app = Flask(__name__)
 CHAT_DIR = os.path.join(app.root_path, 'chats')
 
 
+def encode_b64(bytes: bytes) -> str:
+    return base64.b64encode(bytes).decode()
+
+
+def decode_b64(text: str) -> bytes:
+    return base64.b64decode(text)
+
+
 def generate_private_key() -> str:
     private_key = X448PrivateKey.generate()
     private_b = private_key.private_bytes_raw()
-    private_key_b64 = base64.b64encode(private_b).decode()
+    private_key_b64 = encode_b64(private_b)
     return private_key_b64
 
 
 def get_public_key(private_key_b64: str) -> str:
-    private_b = base64.b64decode(private_key_b64)
+    private_b = decode_b64(private_key_b64)
     private_key = X448PrivateKey.from_private_bytes(private_b)
     public_key = private_key.public_key()
     public_b = public_key.public_bytes_raw()
-    public_key_b64 = base64.b64encode(public_b).decode()
+    public_key_b64 = encode_b64(public_b)
     return public_key_b64
 
 
@@ -69,12 +78,12 @@ def get_shared_key(
     verification_hash: str,
 ) -> bytes | None:
     try:
-        private_b = base64.b64decode(private_key_b64)
+        private_b = decode_b64(private_key_b64)
         private_key = X448PrivateKey.from_private_bytes(private_b)
-        public_b = base64.b64decode(peer_public_key_b64)
+        public_b = decode_b64(peer_public_key_b64)
         peer_public_key = X448PublicKey.from_public_bytes(public_b)
         shared_key = private_key.exchange(peer_public_key)
-        salt = base64.b64decode(verification_hash)
+        salt = decode_b64(verification_hash)
         hkdf = HKDF(
             algorithm=hashes.SHA256(),
             length=32,
@@ -106,7 +115,7 @@ def get_nonces_messages(messages: list) -> list:
 def generate_nonce(nonces: list) -> bytes:
     while True:
         nonce = os.urandom(12)
-        nonce_b64 = base64.b64encode(nonce).decode()
+        nonce_b64 = encode_b64(nonce)
         if nonce_b64 not in nonces:
             return nonce
 
@@ -122,8 +131,8 @@ def nonce_exists(text: str, nonces: list) -> bool:
 def encrypt_text(plaintext: str, key: bytes, nonce: bytes) -> str:
     aesgcm = AESGCM(key)
     ciphertext = aesgcm.encrypt(nonce, plaintext.encode(), None)
-    nonce_b64 = base64.b64encode(nonce).decode()
-    ciphertext_b64 = base64.b64encode(ciphertext).decode()
+    nonce_b64 = encode_b64(nonce)
+    ciphertext_b64 = encode_b64(ciphertext)
     encrypted_text = '|'.join((nonce_b64, ciphertext_b64))
     return encrypted_text
 
@@ -132,8 +141,8 @@ def decrypt_text(encrypted_text: str, key: bytes) -> str | None:
     try:
         nonce_b64 = encrypted_text.split('|')[0]
         ciphertext_b64 = encrypted_text.split('|')[1]
-        nonce = base64.b64decode(nonce_b64)
-        ciphertext = base64.b64decode(ciphertext_b64)
+        nonce = decode_b64(nonce_b64)
+        ciphertext = decode_b64(ciphertext_b64)
         aesgcm = AESGCM(key)
         plaintext = aesgcm.decrypt(nonce, ciphertext, None)
         return plaintext.decode()
@@ -145,14 +154,14 @@ def get_verification_hash(
     public_key_b64: str,
     peer_public_key_b64: str,
 ) -> str:
-    public_key = base64.b64decode(public_key_b64)
-    peer_public_key = base64.b64decode(peer_public_key_b64)
+    public_key = decode_b64(public_key_b64)
+    peer_public_key = decode_b64(peer_public_key_b64)
     first, second = sorted((public_key, peer_public_key))
     digest = hashes.Hash(hashes.SHA256())
     digest.update(first)
     digest.update(second)
     v_hash = digest.finalize()
-    v_hash_b64 = base64.b64encode(v_hash).decode()
+    v_hash_b64 = encode_b64(v_hash)
     return v_hash_b64
 
 
@@ -190,7 +199,7 @@ def save_chat(chat_id: str, data: dict) -> None:
 
 
 @app.get('/')
-def home():
+def home() -> str:
     create_chat_folder()
     chat_files = os.listdir(CHAT_DIR)
     chats = []
@@ -210,13 +219,13 @@ def home():
 
 
 @app.get('/create_chat')
-def create_chat():
+def create_chat() -> str:
     chat_id = generate_chat_id()
     return render_template('create_chat.html', chat_id=chat_id)
 
 
 @app.post('/create_chat')
-def create_chat_post():
+def create_chat_post() -> Response | str:
     chat_id = request.form['chat_id']
     contact_name = request.form['contact_name'].strip()
     iterations = int(request.form['iterations'])
@@ -238,7 +247,7 @@ def create_chat_post():
     e_private_key = encrypt_text(private_key, vault_key, nonce)
     nonces.append(nonce)
     data = {
-        'salt': base64.b64encode(salt).decode(),
+        'salt': encode_b64(salt),
         'iterations': iterations,
         'lanes': lanes,
         'memory_cost': memory_cost,
@@ -256,7 +265,7 @@ def create_chat_post():
 
 
 @app.get('/chat/<chat_id>/confirm_chat')
-def confirm_chat(chat_id):
+def confirm_chat(chat_id: str) -> Response | str:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
@@ -270,14 +279,14 @@ def confirm_chat(chat_id):
 
 
 @app.post('/chat/<chat_id>/confirm_chat')
-def confirm_chat_post(chat_id):
+def confirm_chat_post(chat_id: str) -> Response:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
     peer_public_key = request.form['peer_public_key'].strip()
     password = request.form['password'].strip()
     vault_key = get_vault_key(
-        base64.b64decode(data['salt']),
+        decode_b64(data['salt']),
         data['iterations'],
         data['lanes'],
         data['memory_cost'],
@@ -297,7 +306,7 @@ def confirm_chat_post(chat_id):
 
 
 @app.get('/chat/<chat_id>')
-def chat(chat_id):
+def chat(chat_id: str) -> Response | str:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
@@ -307,22 +316,28 @@ def chat(chat_id):
 
 
 @app.post('/chat/<chat_id>/unlock_chat')
-def unlock_chat(chat_id):
+def unlock_chat(chat_id: str) -> dict:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
     password = request.form['password'].strip()
     vault_key = get_vault_key(
-        base64.b64decode(data['salt']),
+        decode_b64(data['salt']),
         data['iterations'],
         data['lanes'],
         data['memory_cost'],
         password,
     )
     contact_name = decrypt_text(data['vault']['contact_name'], vault_key)
-    v_hash = decrypt_text(data['vault']['verification_hash'], vault_key)
+    if not contact_name:
+        return {'error': ''}
+    v_hash = get_verification_hash(data['public_key'], data['peer_public_key'])
+    v_hash_saved = decrypt_text(data['vault']['verification_hash'], vault_key)
+    if v_hash != v_hash_saved:
+        return {'error': ''}
     context = {
-        'vault_key': base64.b64encode(vault_key).decode(),
+        'chat_id': chat_id,
+        'vault_key': encode_b64(vault_key),
         'contact_name': contact_name,
         'v_hash': v_hash,
     }
@@ -330,7 +345,7 @@ def unlock_chat(chat_id):
 
 
 @app.post('/chat/<chat_id>/new_message')
-def new_message(chat_id):
+def new_message(chat_id: str) -> dict:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
@@ -338,12 +353,12 @@ def new_message(chat_id):
     vault_key_b64 = request.form['vault_key'].strip()
     message = request.form['message'].strip()
     operation = request.form['operation']
-    vault_key = base64.b64decode(vault_key_b64)
+    vault_key = decode_b64(vault_key_b64)
     private_key = decrypt_text(data['vault']['private_key'], vault_key)
+    if not private_key:
+        return {'error': ''}
     v_hash = get_verification_hash(data['public_key'], data['peer_public_key'])
     shared_key = get_shared_key(private_key, data['peer_public_key'], v_hash)
-    if shared_key is None:
-        return 'error'
     messages = []
     if data['vault']['messages']:
         messages_str = decrypt_text(data['vault']['messages'], vault_key)
@@ -358,6 +373,8 @@ def new_message(chat_id):
             'created_at': get_utc_now(),
             'is_my_message': True,
         }
+        message_output = msg_data
+        message_output['text'] = message
         context['encrypted'] = e_message
     elif operation == 'Decrypt':
         d_message = decrypt_text(message, shared_key)
@@ -368,33 +385,29 @@ def new_message(chat_id):
                 'created_at': get_utc_now(),
                 'is_my_message': False,
             }
-            context['decrypted'] = d_message
+            message_output = msg_data
+            message_output['text'] = d_message
     messages.append(msg_data)
-    msg_data_output = msg_data
-    d_message = decrypt_text(msg_data_output['text'], shared_key)
-    msg_data_output['text'] = d_message
     messages_str = json.dumps(messages)
     nonces = get_nonces_vault(data['vault'])
     nonce = generate_nonce(nonces)
     e_messages = encrypt_text(messages_str, vault_key, nonce)
     data['vault']['messages'] = e_messages
     save_chat(chat_id, data)
-    context['msg_data'] = msg_data_output
+    context['msg_data'] = message_output
     return context
 
 
 @app.post('/chat/<chat_id>/decrypt_messages')
-def decrypt_messages(chat_id):
+def decrypt_messages(chat_id: str) -> dict:
     data = get_chat(chat_id)
     if data is None:
         abort(404)
     vault_key_b64 = request.form['vault_key'].strip()
-    vault_key = base64.b64decode(vault_key_b64)
+    vault_key = decode_b64(vault_key_b64)
     private_key = decrypt_text(data['vault']['private_key'], vault_key)
     v_hash = get_verification_hash(data['public_key'], data['peer_public_key'])
     shared_key = get_shared_key(private_key, data['peer_public_key'], v_hash)
-    if shared_key is None:
-        return 'error'
     messages = []
     if data['vault']['messages']:
         messages_str = decrypt_text(data['vault']['messages'], vault_key)
@@ -407,8 +420,24 @@ def decrypt_messages(chat_id):
     return {'messages': messages}
 
 
+@app.post('/chat/<chat_id>/change_contact_name')
+def change_contact_name(chat_id: str) -> dict:
+    data = get_chat(chat_id)
+    if data is None:
+        abort(404)
+    vault_key_b64 = request.form['vault_key'].strip()
+    vault_key = decode_b64(vault_key_b64)        
+    contact_name = request.form['contact_name'].strip()
+    nonces = get_nonces_vault(data['vault'])
+    nonce = generate_nonce(nonces)
+    e_contact_name = encrypt_text(contact_name, vault_key, nonce)
+    data['vault']['contact_name'] = e_contact_name
+    save_chat(chat_id, data)
+    return {'contact_name': contact_name}
+
+
 @app.post('/chat/<chat_id>/delete_chat')
-def delete_chat(chat_id):
+def delete_chat(chat_id: str) -> Response:
     path = os.path.join(CHAT_DIR, f'{chat_id}.json')
     if not os.path.isfile(path):
         abort(404)
@@ -417,7 +446,7 @@ def delete_chat(chat_id):
 
 
 @app.get('/chats/<chat_id>.json')
-def chat_file(chat_id):
+def chat_file(chat_id: str) -> Response:
     return send_from_directory(
         os.path.join(CHAT_DIR),
         f'{chat_id}.json',
@@ -426,7 +455,7 @@ def chat_file(chat_id):
 
 
 @app.get('/favicon.ico')
-def favicon():
+def favicon() -> Response:
     return send_from_directory(
         os.path.join(app.root_path, 'static'),
         'favicon.ico',

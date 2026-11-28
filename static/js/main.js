@@ -97,7 +97,6 @@ const messageField = document.getElementById('message');
 const messages = document.getElementById('messages');
 if (messageField) {
   var operation;
-  window.scrollTo(0, document.body.scrollHeight);
   messageField.addEventListener('input', () => {
     messageField.style.height = 'auto';
     messageField.style.height = `${messageField.scrollHeight}px`;
@@ -117,6 +116,7 @@ if (messageField) {
     } else {
       operation = '';
     }
+    document.getElementById('new-message').setAttribute('data-tip', operation);
   });
 }
 
@@ -158,25 +158,32 @@ if (unlockChatForm) {
     unlockChatForm.querySelector('.loading').classList.remove('hidden');
     try {
       const data = new FormData(unlockChatForm);
-      const res = await fetch(`${location.pathname}/unlock_chat`, {method: 'POST', body: data});
+      const res = await fetch(
+        `${location.pathname}/unlock_chat`,
+        {method: 'POST', body: data}
+      );
       const context = await res.json();
       vaultKey = context['vault_key'];
-      document.getElementById('contact_name_display').textContent = context['contact_name'];
+      document.getElementById('chat-title-1').textContent = context['contact_name'];
+      document.getElementById('chat-title-2').textContent = context['chat_id'];
       document.getElementById('contact_name').value = context['contact_name'];
       document.getElementById('v_hash').value = context['v_hash'];
       document.getElementById('unlock_chat_modal').close();
+      document.getElementById('unlock-chat-button').classList.add('hidden');
       messageField.disabled = false;
-      document.getElementById('new-message').disabled = false;
+      document.getElementById('verify-button').disabled = false;
+      document.getElementById('contact-name-button').disabled = false;
       unlockChatForm.querySelector('.loading').classList.add('hidden');
       const res2 = await fetch(`${location.pathname}/decrypt_messages`, {
         method: 'POST',
-        body: new URLSearchParams({ vault_key: vaultKey })
+        body: new URLSearchParams({vault_key: vaultKey})
       });
       const result = await res2.json();
       const msgList = result['messages'];
       if (msgList.length > 0) {
         for (const msg of msgList) {
           displayMessage(msg);
+          window.scrollTo(0, document.body.scrollHeight);
         }
       } else {
         document.getElementById('verify_modal').setAttribute('open', '');
@@ -191,16 +198,47 @@ const newMessage = document.getElementById('new-message');
 if (newMessage) {
   newMessage.addEventListener('click', async () => {
     const message = messageField.value.trim();
-    const data = new URLSearchParams({vault_key: vaultKey, message: message, operation: operation});
-    const res = await fetch(`${location.pathname}/new_message`, {method: 'POST', body: data});
+    if (!message) {
+      return;
+    }
+    const data = new URLSearchParams({
+      vault_key: vaultKey,
+      message: message,
+      operation: operation,
+    });
+    const res = await fetch(
+      `${location.pathname}/new_message`,
+      {method: 'POST', body: data}
+    );
     const result = await res.json();
     const msgData = result['msg_data'];
     displayMessage(msgData);
+    window.scrollTo(0, document.body.scrollHeight);
     if (result['encrypted']) {
-      document.getElementById('encrypted_modal').setAttribute('open', '');
       document.getElementById('encrypted').value = result['encrypted'];
+      document.getElementById('encrypted_modal').setAttribute('open', '');
+      document.getElementById('encrypted-button').classList.remove('hidden');
+    } else {
+      document.getElementById('encrypted-button').classList.add('hidden');
     }
     messageField.value = '';
     messageField.style.height = 'auto';
+    messages.style.paddingBottom = `${messageField.scrollHeight + 12}px`;
+    document.getElementById('new-message').removeAttribute('data-tip');
+  });
+}
+
+const contactNameForm = document.getElementById('contact-name-form');
+if (contactNameForm) {
+  contactNameForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+      const data = new FormData(contactNameForm);
+      data.append('vault_key', vaultKey);
+      const res = await fetch(
+        `${location.pathname}/change_contact_name`,
+        {method: 'POST', body: data}
+      );
+      const context = await res.json();
+      document.getElementById('chat-title-1').textContent = context['contact_name'];
   });
 }

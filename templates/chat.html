@@ -3,14 +3,26 @@
 <div class="max-w-215 mx-auto min-h-screen border-x border-base-300/50">
   <div class="bg-base-100 border-b border-base-300/50 shadow-xs sticky top-0 z-10">
     <div class="flex justify-between items-center gap-1.5 py-1.5 px-2">
-      <div class="flex items-center gap-1.5 font-semibold">
+      <div class="flex items-center gap-1.5">
         <a href="{{ url_for('home') }}" class="btn btn-ghost btn-circle">
           <span class="icon icon-arrow-left"></span>
         </a>
-        <div class="flex gap-2"><span id="contact_name_display"></span>{{ chat_id }}</div>
+        <div>
+          <div id="chat-title-1" class="font-semibold">{{ chat_id }}</div>
+          <div id="chat-title-2" class="text-xs text-base-content/50 font-mono"></div>
+        </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button class="btn" onclick="unlock_chat_modal.showModal()">Unlock chat</button>
+        <button id="unlock-chat-button" class="btn btn-ghost btn-circle"
+          onclick="unlock_chat_modal.showModal()" title="Unlock chat"
+        >
+          <span class="icon icon-lock"></span>
+        </button>
+        <button id="encrypted-button" class="btn btn-ghost btn-circle hidden"
+          onclick="encrypted_modal.showModal()" title="Encrypted message"
+        >
+          <span class="icon icon-message-square-lock"></span>
+        </button>
         <div class="dropdown dropdown-end">
           <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
             <span class="icon icon-ellipsis-vertical"></span>
@@ -19,8 +31,12 @@
             border border-base-300 z-20 w-52 mt-1.5 shadow-md"
           >
             <li><a href="{{ url_for('chat_file', chat_id=chat_id) }}" target="_blank">Chat file</a></li>
-            <li><button onclick="verify_modal.showModal()">Verify public keys</button></li>
-            <li><button onclick="contact_name_modal.showModal()">Change contact name</button></li>
+            <li><button id="verify-button" onclick="verify_modal.showModal()" disabled>
+              Verify public keys
+            </button></li>
+            <li><button id="contact-name-button" onclick="contact_name_modal.showModal()" disabled>
+              Change contact name
+            </button></li>
             <li><button onclick="delete_chat_modal.showModal()">Delete chat</button></li>
           </ul>
         </div>
@@ -33,7 +49,7 @@
       outline-none rounded-none shadow-none resize-none disabled:bg-transparent" placeholder="Write a message..."
       rows="1" spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" disabled
     ></textarea>
-    <button id="new-message" class="btn btn-primary btn-circle btn-ghost m-1.5">
+    <button id="new-message" class="btn btn-circle btn-ghost m-1.5 tooltip tooltip-top tooltip-end">
       <span class="icon icon-send"></span>
     </button>
   </div>
@@ -54,8 +70,8 @@
         <input type="password" id="password" name="password" class="input pr-10" required
           spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off" autofocus
         >
-        <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost absolute right-1 bottom-1"
-          title="Toggle password"
+        <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost
+          absolute right-1 bottom-1" title="Toggle password"
         >
           <span class="icon icon-eye-off icon-sm icon-muted icon-hover"></span>
         </button>
@@ -95,14 +111,12 @@
       </button>
     </form>
     <h3 class="text-lg font-semibold mb-5">Contact name</h3>
-    <form>
+    <form id="contact-name-form">
       <div>
         <label for="contact_name" class="form-label">Contact name</label>
       </div>
-      <input type="text" id="contact_name" name="contact_name" class="input" autocomplete="off">
-      <button type="submit" class="btn btn-primary mt-5" disabled>
-        Save
-      </button>
+      <input type="text" id="contact_name" name="contact_name" class="input" autocomplete="off" required>
+      <button type="submit" class="btn btn-primary mt-5">Save</button>
     </form>
   </div>
   <form method="dialog" class="modal-backdrop"><button></button></form>
@@ -127,11 +141,6 @@
       <span class="icon icon-copy icon-muted icon-sm"></span>
       <span>Copy verification hash</span>
     </button>
-    <div class="modal-action">
-      <form method="dialog">
-        <button class="btn btn-success btn-soft">Verification hashes match</button>
-      </form>
-    </div>
   </div>
   <form method="dialog" class="modal-backdrop"><button></button></form>
 </dialog>

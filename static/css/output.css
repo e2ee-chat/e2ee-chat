@@ -1046,6 +1046,29 @@
     position: sticky;
   }
   @layer daisyui.l1.l2 {
+    .tooltip-top  > .tooltip-content, .tooltip-top[data-tip]:before {
+      transform: translateX(var(--tt-trans, -50%)) translateY(var(--tt-pos, 0.25rem));
+      inset: auto auto var(--tt-off) 50%;
+    }
+    .tooltip-top:after {
+      transform: translateX(var(--tt-trans, -50%)) translateY(var(--tt-pos, 0.25rem));
+      inset: auto auto var(--tt-tail) 50%;
+    }
+    .tooltip-end {
+      --tt-trans: 0;
+      --tt-inset: auto 0;
+      --tt-tail-inset: auto var(--tt-tail-off);
+    }
+    .tooltip-end  > .tooltip-content, .tooltip-end[data-tip]:before {
+      left: auto;
+      right: auto;
+      inset-inline: auto 0;
+    }
+    .tooltip-end:after {
+      left: auto;
+      right: auto;
+      inset-inline: auto var(--tt-tail-off);
+    }
     .tooltip-left {
       --tt-tail-off: clamp(0.5rem, var(--tt-radius) + 3px, 0.8rem - 2px);
     }
@@ -1346,9 +1369,6 @@
   .mb-5 {
     margin-bottom: calc(var(--spacing) * 5);
   }
-  .mb-8 {
-    margin-bottom: calc(var(--spacing) * 8);
-  }
   .mb-10 {
     margin-bottom: calc(var(--spacing) * 10);
   }
@@ -1479,9 +1499,6 @@
   .gap-1\.5 {
     gap: calc(var(--spacing) * 1.5);
   }
-  .gap-2 {
-    gap: calc(var(--spacing) * 2);
-  }
   .gap-3 {
     gap: calc(var(--spacing) * 3);
   }
@@ -1542,37 +1559,6 @@
     }
   }
   @layer daisyui.l1.l2.l3 {
-    .btn-soft {
-      --btn-bg: var(--btn-color, var(--color-base-content));
-    }
-    @supports (color: color-mix(in lab, red, red)) {
-      .btn-soft {
-        --btn-bg: color-mix(
-      in oklab,
-      var(--btn-color, var(--color-base-content)) 8%,
-      var(--btn-soft-bg, var(--color-base-100))
-    );
-      }
-    }
-    .btn-soft {
-      color: var(--btn-rest-fg, var(--btn-color, var(--color-base-content)));
-      --btn-border: var(--btn-color, var(--color-base-content));
-    }
-    @supports (color: color-mix(in lab, red, red)) {
-      .btn-soft {
-        --btn-border: color-mix(
-      in oklab,
-      var(--btn-color, var(--color-base-content)) 10%,
-      var(--btn-soft-bg, var(--color-base-100))
-    );
-      }
-    }
-    .btn-soft {
-      --btn-border-style: solid;
-      background-image: none;
-      --btn-inset: 0 0 0 0 oklch(0% 0 0/0);
-      --btn-shadow: 0 0 0 0 oklch(0% 0 0/0);
-    }
     .btn-ghost {
       --btn-bg: #0000;
       color: var(--btn-rest-fg, var(--btn-color, var(--color-base-content, currentColor)));
@@ -1699,11 +1685,6 @@
       --fontsize: 0.75rem;
       --btn-p: 0.75rem;
       --size: calc(var(--size-field, 0.25rem) * 8);
-    }
-    .btn-success {
-      --btn-color: var(--color-success);
-      --btn-fg: var(--color-success-content);
-      --btn-soft-bg: initial;
     }
   }
   .outline-none {
@@ -1853,6 +1834,14 @@
 .icon-send {
   mask-image: url("../img/send.svg");
   -webkit-mask-image: url("../img/send.svg");
+}
+.icon-lock {
+  mask-image: url("../img/lock.svg");
+  -webkit-mask-image: url("../img/lock.svg");
+}
+.icon-message-square-lock {
+  mask-image: url("../img/message-square-lock.svg");
+  -webkit-mask-image: url("../img/message-square-lock.svg");
 }
 .icon-github {
   mask-image: url("../img/github.svg");
@@ -2140,8 +2129,8 @@
     --color-base-content: oklch(14% 0 0);
     --color-primary: oklch(56% 0.233 277.117);
     --color-primary-content: oklch(100% 0 0);
-    --color-secondary: oklch(39% 0.195 277.366);
-    --color-secondary-content: oklch(98% 0 0);
+    --color-secondary: oklch(45% 0.24 277.023);
+    --color-secondary-content: oklch(100% 0 0);
     --color-accent: oklch(58% 0.265 303.9);
     --color-accent-content: oklch(100% 0 0);
     --color-neutral: oklch(30% 0 0);
@@ -2172,7 +2161,7 @@
       --color-base-content: oklch(100% 0 0);
       --color-primary: oklch(56% 0.233 277.117);
       --color-primary-content: oklch(100% 0 0);
-      --color-secondary: oklch(78% 0.115 274.713);
+      --color-secondary: oklch(70% 0.182 276.935);
       --color-secondary-content: oklch(14% 0 0);
       --color-accent: oklch(58% 0.265 303.9);
       --color-accent-content: oklch(100% 0 0);
@@ -2204,7 +2193,7 @@
     --color-base-content: oklch(100% 0 0);
     --color-primary: oklch(56% 0.233 277.117);
     --color-primary-content: oklch(100% 0 0);
-    --color-secondary: oklch(78% 0.115 274.713);
+    --color-secondary: oklch(70% 0.182 276.935);
     --color-secondary-content: oklch(14% 0 0);
     --color-accent: oklch(58% 0.265 303.9);
     --color-accent-content: oklch(100% 0 0);
