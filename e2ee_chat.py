@@ -52,6 +52,19 @@ def get_public_key(private_key_b64: str) -> str:
     return public_key_b64
 
 
+def generate_salt() -> bytes:
+    salts = []
+    for file in os.listdir(CHAT_DIR):
+        chat_id = os.path.splitext(file)[0]
+        data = get_chat(chat_id)
+        salts.append(data['salt'])
+    while True:
+        salt = os.urandom(16)
+        salt_b64 = encode_b64(salt)
+        if salt_b64 not in salts:
+            return salt
+
+
 def get_vault_key(
     salt: bytes,
     iterations: int,
@@ -201,19 +214,17 @@ def save_chat(chat_id: str, data: dict) -> None:
 @app.get('/')
 def home() -> str:
     create_chat_folder()
-    chat_files = os.listdir(CHAT_DIR)
     chats = []
-    for file in chat_files:
-        if file.endswith('.json'):
-            chat_id = os.path.splitext(file)[0]
-            data = get_chat(chat_id)
-            chat_data = {
-                'chat_id': chat_id,
-                'is_peer_public_key_set': True,
-            }
-            if data['peer_public_key'] == '':
-                chat_data['is_peer_public_key_set'] = False
-            chats.append(chat_data)
+    for file in os.listdir(CHAT_DIR):
+        chat_id = os.path.splitext(file)[0]
+        data = get_chat(chat_id)
+        chat_data = {
+            'chat_id': chat_id,
+            'is_peer_public_key_set': True,
+        }
+        if data['peer_public_key'] == '':
+            chat_data['is_peer_public_key_set'] = False
+        chats.append(chat_data)
     chats = sorted(chats, key=lambda x: x['chat_id'])
     return render_template('home.html', chats=chats)
 
@@ -233,7 +244,7 @@ def create_chat_post() -> Response | str:
     memory_cost_mib = int(request.form['memory_cost_mib'])
     memory_cost = memory_cost_mib * 1024
     password = request.form['password'].strip()
-    salt = os.urandom(16)
+    salt = generate_salt()
     vault_key = get_vault_key(salt, iterations, lanes, memory_cost, password)
     if request.form.get('test_kdf'):
         return ''
