@@ -22,15 +22,17 @@
     <div>
       <label for="iterations" class="form-label mt-4">Iterations</label>
     </div>
-    <input type="number" id="iterations" name="iterations" class="input" min="10" max="200" value="50">
+    <input type="number" id="iterations" name="iterations" class="input" min="10" max="200" value="50" required>
     <div>
       <label for="lanes" class="form-label mt-4">Lanes</label>
     </div>
-    <input type="number" id="lanes" name="lanes" class="input" min="8" max="20" value="8">
+    <input type="number" id="lanes" name="lanes" class="input" min="8" max="20" value="8" required>
     <div>
       <label for="memory_cost_mib" class="form-label mt-4">Memory cost (MiB)</label>
     </div>
-    <input type="number" id="memory_cost_mib" name="memory_cost_mib" class="input" min="64" max="300" value="64">
+    <input type="number" id="memory_cost_mib" name="memory_cost_mib" class="input" min="64" max="300" value="64"
+      required
+    >
     <div class="flex items-center gap-3 mt-4">
       <button type="button" id="test-kdf" class="btn">
         <span class="loading loading-spinner loading-sm hidden"></span>
@@ -42,7 +44,7 @@
       <label for="password" class="form-label mt-4">Password</label>
     </div>
     <div class="relative">
-      <input type="password" id="password" name="password" class="input pr-10" required
+      <input type="password" id="password" name="password" class="input pr-10" minlength="14" required
         spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
       >
       <button type="button" id="toggle-password" class="btn btn-sm btn-square btn-ghost absolute right-1 bottom-1"
