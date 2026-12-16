@@ -1,16 +1,44 @@
 <!DOCTYPE html>
-<html lang="en" translate="no" class="notranslate">
+<html lang="en" translate="no">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E2EE Chat</title>
-  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
   <script src="{{ url_for('static', filename='js/set_theme.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </head>
 <body>
+  {% if tab != 'chat' %}
+  <div class="max-w-6xl mx-auto px-2 mt-1">
+    <div class="flex justify-between items-center">
+      <a href="{{ url_for('home') }}" class="link link-hover text-lg font-semibold">E2EE Chat</a>
+      <div class="flex items-center gap-1.5">
+        <button id="theme-button" class="btn btn-sm btn-circle btn-ghost" title="Toggle theme">
+          <span class="icon icon-muted icon-hover"></span>
+        </button>
+        <a href="https://github.com/e2ee-chat/e2ee-chat" target="_blank"
+          class="btn btn-sm btn-circle btn-ghost" title="GitHub"
+        >
+          <span class="icon icon-github icon-lg icon-muted icon-hover"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% if tab != 'confirm' %}
+  <div class="tabs tabs-border justify-center mb-3">
+    <a href="{{ url_for('home') }}" class="tab{% if tab == 'home' %} tab-active{% endif %}">Chats</a>
+    <a href="{{ url_for('initiate_exchange') }}" class="tab{% if tab == 'initiate' %} tab-active{% endif %}">
+      Initiate exchange
+    </a>
+    <a href="{{ url_for('accept_exchange') }}" class="tab{% if tab == 'accept' %} tab-active{% endif %}">
+      Accept exchange
+    </a>
+  </div>
+  {% endif %}
+  {% endif %}
   {% block main %}
   {% endblock %}
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

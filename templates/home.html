@@ -1,34 +1,15 @@
 {% extends 'base.html' %}
 {% block main %}
-<div class="max-w-6xl mx-auto px-2 py-1">
-  <div class="flex justify-between items-center">
-    <div class="text-lg font-semibold">E2EE Chat</div>
-    <div class="flex items-center gap-1.5">
-      <button id="theme-button" class="btn btn-sm btn-circle btn-ghost" title="Toggle theme">
-        <span class="icon icon-muted icon-hover"></span>
-      </button>
-      <a href="https://github.com/e2ee-chat/e2ee-chat" target="_blank"
-        class="btn btn-sm btn-circle btn-ghost" title="GitHub"
-      >
-        <span class="icon icon-github icon-lg icon-muted icon-hover"></span>
-      </a>
-    </div>
-  </div>
-</div>
-<div class="max-w-100 mx-auto px-2 mt-1 mb-10">
-  <div class="flex justify-center">
-    <a href="{{ url_for('create_chat') }}" class="btn btn-lg">Create chat</a>
-  </div>
+<div class="max-w-100 mx-auto px-2 mb-10">
   {% if chats %}
-  <ul class="list bg-base-100 rounded-box border border-base-300/50 mt-4">
-    <li class="px-4 pt-2 pb-1 text-xs text-base-content/50 font-mono tracking-wider">Chats</li>
+  <ul class="list bg-base-100 rounded-box border border-base-300/50">
     {% for chat in chats %}
     <li>
       <a href="{{ url_for('chat', chat_id=chat.chat_id) }}" class="list-row list-row-chat">
         <div class="flex items-center gap-3 text-lg font-semibold">
           {{ chat.chat_id }}
-          {% if not chat.is_peer_public_key_set %}
-          <span class="status status-info" title="Peer public key not set"></span>
+          {% if not chat.is_shared_key_set %}
+          <span class="status status-info" title="Shared key not set"></span>
           {% endif %}
         </div>
       </a>

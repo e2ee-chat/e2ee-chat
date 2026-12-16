@@ -127,7 +127,7 @@ function displayMessage(data) {
   chatBubble.className = 'chat-bubble';
   const chatFooter = document.createElement('div');
   chatFooter.className = 'chat-footer text-base-content/50 hover:text-base-content/80 tooltip';
-  if (data['is_my_message']) {
+  if (data['is_mine']) {
     div.classList.add('chat-end');
     chatBubble.classList.add('bg-primary/18');
     chatFooter.classList.add('tooltip-left');
@@ -167,11 +167,9 @@ if (unlockChatForm) {
       document.getElementById('chat-title-1').textContent = context['contact_name'];
       document.getElementById('chat-title-2').textContent = context['chat_id'];
       document.getElementById('contact_name').value = context['contact_name'];
-      document.getElementById('v_hash').value = context['v_hash'];
       document.getElementById('unlock_chat_modal').close();
       document.getElementById('unlock-chat-button').classList.add('hidden');
       messageField.disabled = false;
-      document.getElementById('verify-button').disabled = false;
       document.getElementById('contact-name-button').disabled = false;
       unlockChatForm.querySelector('.loading').classList.add('hidden');
       const res2 = await fetch(`${location.pathname}/decrypt_messages`, {

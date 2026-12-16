@@ -31,7 +31,12 @@
             border border-base-300 z-20 w-52 mt-1.5 shadow-md"
           >
             <li><a href="{{ url_for('chat_file', chat_id=chat_id) }}" target="_blank">Chat file</a></li>
-            <li><button id="verify-button" onclick="verify_modal.showModal()" disabled>
+            {% if public_key %}
+            <li><button onclick="public_key_modal.showModal()">
+              Public key
+            </button></li>
+            {% endif %}
+            <li><button onclick="verify_modal.showModal()">
               Verify public keys
             </button></li>
             <li><button id="contact-name-button" onclick="contact_name_modal.showModal()" disabled>
@@ -54,7 +59,7 @@
     </button>
   </div>
 </div>
-<dialog id="unlock_chat_modal" class="modal" open>
+<dialog id="unlock_chat_modal" class="modal"{% if not public_key %} open{% endif %}>
   <div class="modal-box">
     <form method="dialog">
       <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
@@ -83,6 +88,35 @@
     </form>
   </div>
   <form method="dialog" class="modal-backdrop"><button></button></form>
+</dialog>
+<dialog id="public_key_modal" class="modal"{% if public_key %} open{% endif %}>
+  <div class="modal-box">
+    <form method="dialog">
+      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+        <span class="icon icon-x"></span>
+      </button>
+    </form>
+    <h3 class="text-lg font-semibold mb-5">Public key</h3>
+    <p class="text-sm text-base-content/60">
+      Send your public key to the other party.
+      The public key will be deleted upon the first decrypted message.
+    </p>
+    <div>
+      <label for="public_key" class="form-label mt-4">Public key</label>
+    </div>
+    <textarea id="public_key" class="textarea break-all resize-none" readonly>{{ public_key }}</textarea>
+    <button data-copy-target="public_key" class="btn mt-1.5">
+      <span class="icon icon-copy icon-muted icon-sm"></span>
+      <span>Copy public key</span>
+    </button>
+    <div class="modal-action justify-between mt-8">
+      <form method="dialog">
+        <button onclick="unlock_chat_modal.showModal()" class="btn btn-success btn-soft">
+          Public key sent
+        </button>
+      </form>
+    </div>
+  </div>
 </dialog>
 <dialog id="encrypted_modal" class="modal">
   <div class="modal-box">
@@ -136,7 +170,7 @@
     <div>
       <label for="v_hash" class="form-label mt-4">Verification hash</label>
     </div>
-    <input type="text" id="v_hash" class="input" readonly>
+    <input type="text" id="v_hash" value="{{ v_hash }}" class="input" readonly>
     <button data-copy-target="v_hash" class="btn mt-1.5">
       <span class="icon icon-copy icon-muted icon-sm"></span>
       <span>Copy verification hash</span>
@@ -154,7 +188,7 @@
       </form>
       <form action="{{ url_for('delete_chat', chat_id=chat_id) }}" method="post">
         <button class="btn btn-error">Delete chat</button>
-      </form>      
+      </form>
     </div>
   </div>
   <form method="dialog" class="modal-backdrop"><button></button></form>
